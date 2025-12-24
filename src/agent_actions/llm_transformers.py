@@ -48,8 +48,37 @@ def _extract_first_json_object(text: str) -> str:
     return s
 
 
+def _available_tool_names(messages: List[Dict[str, str]]) -> List[str]:
+    """
+    Best-effort parse of the runtime's "Available tools:\\n[...]"
+    """
+    for m in messages:
+        if m.get("role") != "user":
+            continue
+        content = m.get("content", "")
+        if not isinstance(content, str):
+            continue
+        if not content.startswith("Available tools:\n"):
+            continue
+        payload = content.split("\n", 1)[1]
+        try:
+            tools = json.loads(payload)
+        except Exception:
+            return []
+        if not isinstance(tools, list):
+            return []
+        names: List[str] = []
+        for t in tools:
+            if isinstance(t, dict) and isinstance(t.get("name"), str):
+                names.append(t["name"])
+        return names
+    return []
+
+
 @dataclass
 class TransformersConfig:
+    # NOTE: the base model is not instruction-tuned; the Instruct variant
+    # is much more reliable for JSON-only tool calling.
     model_id: str = "meta-llama/Llama-3.2-3B"
     token: Optional[str] = None
     cache_dir: Optional[str] = "/data/checkpoints"
@@ -145,7 +174,29 @@ class TransformersLLM(LLMClient):
         return text.strip()
 
     def chat(self, messages: List[Dict[str, str]]) -> str:
-        prompt = self._format_prompt(messages)
+        tool_names = _available_tool_names(messages)
+        tool_clause = ""
+        if tool_names:
+            tool_clause = (
+                "\nThe action MUST be one of: "
+                + ", ".join([json.dumps(n) for n in tool_names])
+                + ', or "final".'
+            )
+
+        strict = (
+            "You are an execution agent.\n"
+            "CRITICAL: Output ONLY a single JSON object. No markdown, no prose, no code fences.\n"
+            "Never output placeholders like <tool_name>.\n"
+            "All tools shown in 'Available tools' are allowed by policy.\n"
+            "For filesystem tools (fs_read_text/fs_write_text), the 'path' is RELATIVE TO sandbox/.\n"
+            "Use 'hi.txt' (NOT 'sandbox/hi.txt', NOT an absolute path).\n"
+            "Do NOT use exec_run to read/write files; prefer fs_read_text/fs_write_text.\n"
+            "Tool call format: {\"action\":\"tool_name\",\"args\":{...}}\n"
+            "Final format: {\"action\":\"final\",\"output\":\"...\",\"checks\":[...],\"assumptions\":[...]}\n"
+            + tool_clause
+        )
+
+        prompt = self._format_prompt([{"role": "system", "content": strict}, *messages])
         out = self._generate_text(prompt)
         return _extract_first_json_object(out) if self.cfg.force_json else out
 

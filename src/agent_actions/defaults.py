@@ -11,7 +11,7 @@ def default_registry() -> ToolRegistry:
 
     reg.register(Tool(
         name="fs_read_text",
-        description="Read a UTF-8 text file from sandbox/",
+        description="Read a UTF-8 text file from sandbox/. Path must be sandbox-relative (e.g. 'hi.txt', not 'sandbox/hi.txt' or absolute).",
         args_schema={"type":"object","required":["path"],"properties":{"path":{"type":"string"}}},
         returns_schema={"type":"object","properties":{"path":{"type":"string"},"text":{"type":"string"},"exists":{"type":"boolean"}}},
         safety_notes="Sandboxed path only.",
@@ -20,7 +20,7 @@ def default_registry() -> ToolRegistry:
 
     reg.register(Tool(
         name="fs_write_text",
-        description="Write a UTF-8 text file into sandbox/",
+        description="Write a UTF-8 text file into sandbox/. Path must be sandbox-relative (e.g. 'hi.txt', not 'sandbox/hi.txt' or absolute).",
         args_schema={"type":"object","required":["path","text"],"properties":{"path":{"type":"string"},"text":{"type":"string"}}},
         returns_schema={"type":"object","properties":{"path":{"type":"string"},"bytes_written":{"type":"integer"}}},
         safety_notes="Overwrites file contents; sandboxed path only.",
@@ -30,7 +30,7 @@ def default_registry() -> ToolRegistry:
     reg.register(Tool(
         name="exec_run",
         description="Run an allowlisted command with timeout.",
-        args_schema={"type":"object","required":["cmd"],"properties":{"cmd":{"type":"array"},"cwd":{"type":"string"},"timeout_s":{"type":"integer"}}},
+        args_schema={"type":"object","required":["cmd"],"properties":{"cmd":{"type":"array","items":{"type":"string"}},"cwd":{"type":"string"},"timeout_s":{"type":"integer"}}},
         returns_schema={"type":"object","properties":{"returncode":{"type":"integer"},"stdout":{"type":"string"},"stderr":{"type":"string"}}},
         safety_notes="Only python/python3/pytest are allowed.",
         fn=exec_run,

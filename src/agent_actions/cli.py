@@ -38,6 +38,13 @@ def _load_llm_from_args(args: argparse.Namespace) -> LLMClient:
                 f"(import error: {e})"
             ) from e
 
+        if "instruct" not in str(args.hf_model).lower():
+            print(
+                "Warning: you selected a non-Instruct model. JSON-only tool calling may fail; "
+                "prefer an *Instruct* checkpoint for this framework.",
+                file=sys.stderr,
+            )
+
         cfg = TransformersConfig(
             model_id=args.hf_model,
             token=args.hf_token or os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN"),
@@ -111,7 +118,7 @@ def main() -> None:
     # NOTE: CPU-first-token for local Transformers models can exceed 60s on some machines.
     pr.add_argument("--max-wall-s", type=float, default=300.0)
     pr.add_argument("--llm", default=None, help="LLM backend: fake|transformers (or env AGENT_ACTIONS_LLM).")
-    pr.add_argument("--hf-model", default="meta-llama/Llama-3.2-3B", help="Hugging Face model id for transformers backend.")
+    pr.add_argument("--hf-model", default="meta-llama/Llama-3.2-3B-Instruct", help="Hugging Face model id for transformers backend.")
     pr.add_argument("--hf-token", default=None, help="Hugging Face token (or env HF_TOKEN/HUGGINGFACE_HUB_TOKEN).")
     pr.add_argument("--hf-cache-dir", default=None, help="Hugging Face cache dir (or env AGENT_ACTIONS_HF_CACHE_DIR).")
     # We expect a single JSON object response; keep this tight for latency.
@@ -127,7 +134,7 @@ def main() -> None:
     pe.add_argument("--spec", required=True)
     pe.add_argument("--artifacts-dir", default="artifacts/evals")
     pe.add_argument("--llm", default=None, help="LLM backend: fake|transformers (or env AGENT_ACTIONS_LLM).")
-    pe.add_argument("--hf-model", default="meta-llama/Llama-3.2-3B", help="Hugging Face model id for transformers backend.")
+    pe.add_argument("--hf-model", default="meta-llama/Llama-3.2-3B-Instruct", help="Hugging Face model id for transformers backend.")
     pe.add_argument("--hf-token", default=None, help="Hugging Face token (or env HF_TOKEN/HUGGINGFACE_HUB_TOKEN).")
     pe.add_argument("--hf-cache-dir", default=None, help="Hugging Face cache dir (or env AGENT_ACTIONS_HF_CACHE_DIR).")
     pe.add_argument("--max-new-tokens", type=int, default=128)

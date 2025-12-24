@@ -42,5 +42,5 @@ pip install -e ".[hf]"
 ```bash
 export HF_TOKEN="..."
 export AGENT_ACTIONS_HF_CACHE_DIR="/data/checkpoints"
-agent-actions run --llm transformers --hf-model meta-llama/Llama-3.2-3B --spec examples/specs/echo_agent.json --goal "Write hello to sandbox/hi.txt then read it"
+agent-actions run --llm transformers --hf-model meta-llama/Llama-3.2-3B-Instruct --spec examples/specs/echo_agent.json --goal "Write hello to sandbox/hi.txt then read it"
 ```

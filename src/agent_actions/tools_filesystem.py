@@ -8,7 +8,35 @@ from typing import Any, Dict
 SANDBOX_ROOT = Path("sandbox")
 
 
+def _normalize_sandbox_rel_path(path: str) -> str:
+    """
+    Normalize user-supplied paths to be sandbox-relative.
+
+    Accepts:
+    - "hi.txt"
+    - "sandbox/hi.txt"  (strips leading "sandbox/")
+    - absolute paths *only if* they are inside SANDBOX_ROOT (converts to relative)
+    """
+    p = str(path).strip()
+    if p.startswith("sandbox/") or p.startswith("sandbox\\"):
+        p = p.split("/", 1)[1] if "/" in p else p.split("\\", 1)[1]
+
+    # If absolute, allow only if already inside sandbox root.
+    cand = Path(p)
+    if cand.is_absolute():
+        sandbox_abs = SANDBOX_ROOT.resolve()
+        try:
+            rel = cand.resolve().relative_to(sandbox_abs)
+        except Exception as e:
+            raise ValueError("Path must be relative to sandbox/ (absolute paths outside sandbox are not allowed).") from e
+        return str(rel)
+
+    # Prevent redundant "./"
+    return str(Path(p))
+
+
 def _safe_path(rel_path: str) -> Path:
+    rel_path = _normalize_sandbox_rel_path(rel_path)
     p = (SANDBOX_ROOT / rel_path).resolve()
     if not str(p).startswith(str(SANDBOX_ROOT.resolve())):
         raise ValueError("Path escapes sandbox.")

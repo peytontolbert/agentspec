@@ -44,7 +44,16 @@ def validate_args(args: Dict[str, Any], args_schema: Dict[str, Any]) -> Tuple[bo
     for k, v in args.items():
         if k not in props:
             return False, f"Unknown arg: {k}"
-        expected_type = props[k].get("type")
+        prop_schema = props[k] if isinstance(props[k], dict) else {}
+        expected_type = prop_schema.get("type")
         if expected_type and not _type_ok(v, expected_type):
             return False, f"Arg '{k}' expected {expected_type}, got {type(v).__name__}"
+        # Minimal nested checks for arrays.
+        if expected_type == "array" and isinstance(v, list):
+            items = prop_schema.get("items")
+            if isinstance(items, dict) and isinstance(items.get("type"), str):
+                item_type = items["type"]
+                for i, item in enumerate(v):
+                    if not _type_ok(item, item_type):
+                        return False, f"Arg '{k}[{i}]' expected {item_type}, got {type(item).__name__}"
     return True, "ok"
