@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-actions"
+version = "0.1.0"
+description = "GitHub Actions for Agents: specs, tools, policy, trace/replay, eval gates, critic patches."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov>=4.0"]
+hf = [
+  "transformers>=4.45.0",
+  "accelerate>=0.33.0",
+  "torch>=2.2.0",
+]
+
+[project.scripts]
+agent-actions = "agent_actions.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

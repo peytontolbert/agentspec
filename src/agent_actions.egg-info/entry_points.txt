@@ -1,0 +1,2 @@
+[console_scripts]
+agent-actions = agent_actions.cli:main
